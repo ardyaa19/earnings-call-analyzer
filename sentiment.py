@@ -1,13 +1,12 @@
 from transformers import pipeline
+
+from text_utils import chunk_text_by_sentence
+
 classifier = pipeline("sentiment-analysis", model = "ProsusAI/finbert")
 
-def chunk_text(text, chunk_size = 500):
-    chunks = []
 
-    for i in range(0, len(text), chunk_size):
-        chunks.append(text[i:i + chunk_size])
-
-    return chunks
+def chunk_text(text, max_chars = 1200):
+    return chunk_text_by_sentence(text, max_chars)
 
 
 def get_sentiment(text):
