@@ -2,62 +2,58 @@ import re
 
 def preprocess_text(text):
     text = normalize_text(text)
-    text = remove_disclaimer(text)
+    text = extract_management_discussion(text)
     text = remove_speaker_labels(text)
-    text = remove_company_name(text)
-    text = remove_boilerplate(text)
     text = clean_whitespace(text)
 
     return text
 
 def normalize_text(text):
+    text = text.replace("\r\n", "\n")
     text = text.replace("\r", "\n")
     text = text.replace("\t", " ")
 
     return text
 
-def remove_disclaimer(text):
-    pattern = r"forward-looking statements.*?turn the call over to"
-    text = re.sub(pattern, "", text, flags = re.IGNORECASE | re.DOTALL)
+def extract_management_discussion(text):
+    start_markers = ["Timothy Donald Cook -- Chief Executive Officer", "Tim Cook -- Chief Executive Officer",]
+    end_markers = ["With that, let's open",
+        "Question-and-Answer Session",
+        "Questions and Answers",
+    ]
 
-    return text
+    start = -1
+    for marker in start_markers:
+        start = text.find(marker)
+        if start != -1:
+            break
+    if start == -1:
+        return text
+    
+    end = len(text)
+    for marker in end_markers:
+        pos = text.find(marker, start)
+        if pos != -1:
+            end = pos
+            break
+    
+    return text[start:end].strip()
 
 def remove_speaker_labels(text):
-    pattern = r"^[A-Z][a-z]+(?:\s[A-Z][a-z]+)*:"
-    text = re.sub(pattern, "", text, flags = re.MULTILINE)
+    pattern = r"^.*?--.*?$"
 
-    return text
+    text = re.sub(
+        pattern,
+        "",
+        text,
+        flags=re.MULTILINE
+    )
 
-def detect_company_name(text):
-    first_lines = text.split("\n")[:10]
-
-    for line in first_lines:
-        if "earnings" in line.lower():
-            words = line.split()
-
-            if len(words) > 0:
-                return words[0]
-
-    return None
-
-def remove_company_name(text):
-    company = detect_company_name(text)
-
-    if company:
-        text = re.sub(rf"\b{re.escape(company)}\b", "", text, flags = re.IGNORECASE)
-    
-    return text
-
-def remove_boilerplate(text):
-    phrases = ["good morning", "good afternoon", "conference call", "operator", "thank you", "welcome everyone", "joining us today", "question and answer session"]
-    for phrase in phrases:
-        text = re.sub(phrase, "", text, flags = re.IGNORECASE)
-    
     return text
 
 def clean_whitespace(text):
     text = re.sub(r"\n+", "\n", text)
-    text = re.sub(r"\s+", " ", text)
-
+    text = re.sub(r"[ ]{2,}", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 

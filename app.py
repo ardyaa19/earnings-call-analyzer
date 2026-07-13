@@ -6,6 +6,10 @@ from summarizer import generate_summary
 with open("data/transcript.txt", "r", encoding = "utf-8") as file:
     transcript = preprocess_text(file.read())
 
+print("=" * 80)
+print(transcript[:2000])
+print("=" * 80)
+
 results = get_sentiment(transcript)
 summary = generate_summary(transcript)
 
